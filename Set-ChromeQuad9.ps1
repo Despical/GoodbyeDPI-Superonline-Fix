@@ -11,18 +11,20 @@ $key = 'HKCU:\SOFTWARE\Policies\Google\Chrome'
 $machineKey = 'HKLM:\SOFTWARE\Policies\Google\Chrome'
 $stateKey = 'HKCU:\SOFTWARE\GoodbyeDPI-Superonline-Fix'
 $settings = [ordered]@{
-    DnsOverHttpsMode = 'automatic'
+    DnsOverHttpsMode = 'secure'
     DnsOverHttpsTemplates = 'https://dns.quad9.net/dns-query{?dns}'
 }
 $state = Get-ItemProperty -LiteralPath $stateKey -ErrorAction SilentlyContinue
+$current = Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue
+$legacyProfile = $current.DnsOverHttpsMode -ceq 'automatic' -and
+    $current.DnsOverHttpsTemplates -ceq $settings.DnsOverHttpsTemplates
 if ($Action -eq 'Restore') {
     if (-not $state.ChromeDnsBackup) {
         throw 'No Chrome DNS backup was created by this script.'
     }
     $previous = $state.ChromeDnsBackup | ConvertFrom-Json
-    $current = Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue
     foreach ($name in $settings.Keys) {
-        if ($current.$name -cne $settings[$name]) {
+        if (-not $legacyProfile -and $current.$name -cne $settings[$name]) {
             throw "Chrome policy $name changed externally. Review the current policy before restoring it."
         }
     }
@@ -39,7 +41,6 @@ if ($Action -eq 'Restore') {
 }
 
 $machine = Get-ItemProperty -LiteralPath $machineKey -ErrorAction SilentlyContinue
-$current = Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue
 $previous = [ordered]@{}
 $needsChange = $false
 foreach ($name in $settings.Keys) {
@@ -54,7 +55,12 @@ if (-not $needsChange) {
     return
 }
 if ($state.ChromeDnsBackup) {
-    throw 'A previous Chrome DNS backup exists. Review it before changing these policies again.'
+    if (-not $legacyProfile) {
+        throw 'A previous Chrome DNS backup exists. Review it before changing these policies again.'
+    }
+    Set-ItemProperty -LiteralPath $key -Name DnsOverHttpsMode -Value $settings.DnsOverHttpsMode -Type String
+    Write-Host 'Chrome was upgraded to Quad9 secure DNS. The original rollback backup was kept.'
+    return
 }
 
 foreach ($path in $key, $stateKey) {
@@ -64,4 +70,4 @@ Set-ItemProperty -LiteralPath $stateKey -Name ChromeDnsBackup -Value ($previous 
 foreach ($name in $settings.Keys) {
     Set-ItemProperty -LiteralPath $key -Name $name -Value $settings[$name] -Type String
 }
-Write-Host 'Chrome now prefers Quad9 over HTTPS and can fall back to system DNS.'
+Write-Host 'Chrome now uses Quad9 over HTTPS in secure mode.'

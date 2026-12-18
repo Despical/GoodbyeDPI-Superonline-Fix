@@ -34,13 +34,20 @@ Discord, Roblox, and Google returned HTTP 200 after the switch. The profile was 
 
 On the test PC, an existing Chrome session resolved a restricted domain to block-page IP addresses and received a `*.btk.gov.tr` certificate. Windows DNS and a clean Chrome profile reached the site's server and received its own certificate. Both HTTP/2 and HTTP/3 worked in the clean profile.
 
-To make Chrome prefer Quad9 directly, run the optional script from an elevated PowerShell window under the same Windows account. It sets two per-user [Chrome DNS policies](https://chromeenterprise.google/policies/dns-over-https-mode/) and saves their previous values. Chrome uses Quad9 over HTTPS when available and can fall back to Windows DNS if the encrypted resolver is unavailable.
+Run the optional Chrome script from an elevated PowerShell window under the same Windows account. It sets two per-user [Chrome DNS policies](https://chromeenterprise.google/policies/dns-over-https-mode/) and saves their previous values.
+
+| Chrome policy | Value |
+| --- | --- |
+| `DnsOverHttpsMode` | `secure` |
+| `DnsOverHttpsTemplates` | `https://dns.quad9.net/dns-query{?dns}` |
+
+The earlier `automatic` mode allowed fallback to system DNS, and the certificate warning recurred. In `secure` mode, Chrome uses Quad9 over HTTPS without falling back to unencrypted DNS. The affected page opened after the switch. If Quad9 over HTTPS becomes unavailable, Chrome can report DNS errors until it returns. Other apps continue using their existing DNS configuration, and GoodbyeDPI still uses Quad9 on port `9953`.
 
 ```powershell
 .\Set-ChromeQuad9.ps1
 ```
 
-Use **Reload policies** at `chrome://policy`, then retry the page. If a certificate warning persists, compare the domain's addresses in `chrome://net-internals/#dns` with `Resolve-DnsName` in PowerShell. Keep certificate validation enabled.
+Use **Reload policies** at `chrome://policy`, confirm `DnsOverHttpsMode` is `secure`, then retry the page. If you installed the earlier `automatic` profile with this script, rerun the command above to upgrade it and keep the original rollback backup.
 
 ## Roll back
 
