@@ -2,6 +2,8 @@
 
 A Windows installer and rollback utility for [GoodbyeDPI](https://github.com/ValdikSS/GoodbyeDPI) on Turkcell Superonline. The tested profile uses GoodbyeDPI mode `-5` and Quad9 DNS on port `9953`.
 
+The [GoodbyeDPI folder](GoodbyeDPI/) contains a byte-for-byte copy of the Windows installation used for testing, including the x86 and x64 executables, WinDivert files, original Turkey batch profiles, and [license notices](GoodbyeDPI/licenses/). Use the installer below for the Quad9 profile. [GoodbyeDPI source and release](https://github.com/ValdikSS/GoodbyeDPI/tree/0.2.3rc3) · [WinDivert source](https://github.com/basil00/WinDivert)
+
 ## Install
 
 Download or clone this repository. Open PowerShell as Administrator from the Windows account that runs Chrome, then run the commands below from the repository folder.
